@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import ShareMenu from "@/components/ShareMenu";
 import ReportInfoDialog from "@/components/ReportInfoDialog";
-import PlanYourTripDialog from "@/components/PlanYourTripDialog";
+import PlanTripLauncher from "@/components/trip/PlanTripLauncher";
 import PassportBadgeUnlockSheet from "@/components/PassportBadgeUnlockSheet";
 import { getSpotBySlug, getSpotsByCity } from "@/lib/filmingSpotsData";
 import { supabase } from "@/integrations/supabase/client";
@@ -514,18 +514,19 @@ export default function FilmingSpotDetail() {
                 <Navigation2 className="w-4 h-4" />
                 Open in Google Maps
               </a>
-              <PlanYourTripDialog
-                locationName={spot.city}
-                spotName={spot.name}
-                lat={spot.lat}
-                lng={spot.lng}
-                trigger={
-                  <button className="relative overflow-hidden w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-amber text-charcoal font-semibold text-sm hover:brightness-110 transition-all shadow-amber">
-                    <span className="relative z-10">Plan Your Trip 🗺️</span>
-                    <div className="absolute inset-0 shimmer-sweep pointer-events-none" />
+              <PlanTripLauncher
+                surface="location_page"
+                fixedDestination={{ name: `${spot.name}, ${spot.city}`, slug: spot.name, lat: spot.lat, lng: spot.lng }}
+              >
+                {(open) => (
+                  <button
+                    onClick={() => open("stay")}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-border bg-card text-foreground font-semibold text-sm hover:bg-muted transition-colors"
+                  >
+                    Stay near this spot
                   </button>
-                }
-              />
+                )}
+              </PlanTripLauncher>
               <button
                 onClick={toggleSaveSpot}
                 disabled={saveSpotLoading || !spotSlug}

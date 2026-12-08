@@ -17,6 +17,8 @@ import TrailerSection from "@/components/TrailerSection";
 import AddLocationDialog from "@/components/AddLocationDialog";
 import FilmingTrailDialog from "@/components/FilmingTrailDialog";
 import PlanYourTripDialog from "@/components/PlanYourTripDialog";
+import PlanTripLauncher from "@/components/trip/PlanTripLauncher";
+import { useTripClusters } from "@/hooks/useTripClusters";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
 import { useSavedTitle, useWatchedTitle } from "@/hooks/useSaved";
@@ -528,6 +530,8 @@ export default function TitleDetail() {
   // titleSlug and saved state must be computed before any conditional returns (Rules of Hooks)
   const titleSlug = view ? slugify(view.title, view.year) : "";
   const { saved, toggle: toggleSave, loading: saveLoading } = useSavedTitle(titleSlug);
+  const tripClusters = useTripClusters(titleSlug || undefined);
+  const hasTripClusters = (tripClusters.data?.clusters.length ?? 0) > 0;
   const { watched, toggle: toggleWatched, loading: watchedLoading } = useWatchedTitle(titleSlug);
 
   const validPins = view ? view.locations.filter((l) => l.lat !== 0 || l.lng !== 0) : [];
@@ -1212,10 +1216,31 @@ export default function TitleDetail() {
                   Flights, stays and tours for the places behind {view.title}.
                 </p>
               </div>
+              {hasTripClusters ? (
+                <PlanTripLauncher surface="title_page" titleSlug={titleSlug} titleName={view.title} posterUrl={view.coverImage}>
+                  {(open) => (
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => open("stay")}
+                        className="h-10 px-5 rounded-full bg-gold-deep text-charcoal font-semibold text-sm hover:brightness-105 transition whitespace-nowrap"
+                      >
+                        Plan your stay
+                      </button>
+                      <button
+                        onClick={() => open("fly")}
+                        className="h-10 px-5 rounded-full border border-border bg-card text-foreground font-medium text-sm hover:bg-muted transition whitespace-nowrap"
+                      >
+                        Find flights
+                      </button>
+                    </div>
+                  )}
+                </PlanTripLauncher>
+              ) : (
               <PlanYourTripDialog
                 locationName={topFilmingCity}
                 triggerClassName="h-10 px-5 rounded-full bg-gradient-amber text-charcoal font-bold text-sm shadow-amber hover:opacity-90 transition-opacity whitespace-nowrap"
               />
+              )}
             </div>
           </section>
         )}

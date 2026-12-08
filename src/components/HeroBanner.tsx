@@ -4,9 +4,11 @@ import { useNavigate } from "react-router-dom";
 import { Bookmark, ChevronLeft, ChevronRight, Hotel, Plane } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { slugifyTitle } from "@/hooks/useAITitleSearch";
-import { AFFILIATE_IDS, AFFILIATE_PARTNERS, type AffiliateCtx } from "@/lib/affiliates";
+import PlanTripPanel, { type TripTab } from "@/components/trip/PlanTripPanel";
+import { useAuth } from "@/hooks/useAuth";
+import { useSavedTrip } from "@/hooks/useSavedTrip";
+import { useTripClusters } from "@/hooks/useTripClusters";
 import { heroSlides, type Title } from "@/lib/mockData";
-import { trackAffiliateClick } from "@/lib/trackAffiliateClick";
 import { cn } from "@/lib/utils";
 
 type HeroBannerProps = {
@@ -81,6 +83,8 @@ export default function HeroBanner({ titles = [] }: HeroBannerProps) {
   const [current, setCurrent] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isInteracting, setIsInteracting] = useState(false);
+  const [tripOpen, setTripOpen] = useState(false);
+  const [tripTab, setTripTab] = useState<TripTab>("stay");
   const [isDocumentVisible, setIsDocumentVisible] = useState(true);
 
   const slides = useMemo<HeroSlide[]>(() => {
@@ -140,10 +144,10 @@ export default function HeroBanner({ titles = [] }: HeroBannerProps) {
   }, []);
 
   useEffect(() => {
-    if (slides.length < 2 || isInteracting || !isDocumentVisible || prefersReducedMotion) return;
+    if (slides.length < 2 || isInteracting || tripOpen || !isDocumentVisible || prefersReducedMotion) return;
     const timer = window.setInterval(next, AUTOPLAY_MS);
     return () => window.clearInterval(timer);
-  }, [isDocumentVisible, isInteracting, next, prefersReducedMotion, slides.length]);
+  }, [isDocumentVisible, isInteracting, next, prefersReducedMotion, slides.length, tripOpen]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -204,33 +208,33 @@ export default function HeroBanner({ titles = [] }: HeroBannerProps) {
   };
 
   const activeSlide = slides[current];
+  // Trip data is keyed by the title's stored slug (title + year, no type suffix).
+  const tripSlug = activeSlide ? slugifyTitle(activeSlide.title, activeSlide.year) : undefined;
+  const trip = useTripClusters(tripSlug);
+  const tripTitleId = trip.data?.titleId ?? null;
+  const hasTrip = (trip.data?.clusters.length ?? 0) > 0;
+  const savedTrip = useSavedTrip(tripTitleId);
+  const { user } = useAuth();
   if (!activeSlide) return null;
 
   const tripLocation = realPlaceName(activeSlide.locationTag);
-  const affiliateCtx: AffiliateCtx = {
-    originLabel: "your city",
-    originQuery: "your city",
-    locationName: tripLocation ?? activeSlide.title,
-    spotName: tripLocation ? activeSlide.title : undefined,
-  };
-  const hotelsPartner = AFFILIATE_PARTNERS.find((partner) => partner.service === "hotels");
-  const flightsPartner = AFFILIATE_PARTNERS.find((partner) => partner.service === "flights");
-  const hotelsUrl =
-    hotelsPartner?.buildUrl(affiliateCtx) ??
-    `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(tripLocation ? `${activeSlide.title}, ${tripLocation}` : activeSlide.title)}`;
-  const flightsUrl =
-    flightsPartner && (AFFILIATE_IDS.travelpayouts || AFFILIATE_IDS.skyscanner)
-      ? flightsPartner.buildUrl(affiliateCtx)
-      : `https://www.google.com/travel/flights?q=${encodeURIComponent(tripLocation ? `Flights to ${tripLocation}` : `Flights to filming locations from ${activeSlide.title}`)}`;
 
-  const openPartner = (partner: string, service: "hotels" | "flights", url: string) => {
-    trackAffiliateClick({
-      partner,
-      service,
-      spotName: activeSlide.title,
-      locationName: tripLocation ?? activeSlide.title,
-      destinationUrl: url,
-    });
+  const openTrip = (tab: TripTab) => {
+    setTripTab(tab);
+    setTripOpen(true);
+  };
+
+  const handleBookmark = () => {
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    // Titles we haven't stored yet can't join the trip list; save from the title page instead.
+    if (!tripTitleId) {
+      openTitle(activeSlide, true);
+      return;
+    }
+    void savedTrip.toggle();
   };
 
   return (
@@ -288,35 +292,35 @@ export default function HeroBanner({ titles = [] }: HeroBannerProps) {
             >
               Find real locations
             </Button>
-            <Button variant="outline" asChild className="h-9 rounded-full border-border bg-card px-3 text-xs text-foreground hover:bg-amber/10 hover:text-amber hover:border-amber/45">
-              <a
-                href={hotelsUrl}
-                target="_blank"
-                rel="noopener noreferrer sponsored"
-                onClick={() => openPartner(hotelsPartner?.partner ?? "booking", "hotels", hotelsUrl)}
-              >
-                <Hotel />
-                Stay on Booking.com
-              </a>
-            </Button>
-            <Button variant="outline" asChild className="h-9 rounded-full border-border bg-card px-3 text-xs text-foreground hover:bg-amber/10 hover:text-amber hover:border-amber/45">
-              <a
-                href={flightsUrl}
-                target="_blank"
-                rel="noopener noreferrer sponsored"
-                onClick={() => openPartner(flightsPartner?.partner ?? "flights", "flights", flightsUrl)}
-              >
-                <Plane />
-                Find flights
-              </a>
-            </Button>
+            {hasTrip && (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => openTrip("stay")}
+                  className="h-9 rounded-full border-border bg-card px-3 text-xs text-foreground hover:bg-muted"
+                >
+                  <Hotel />
+                  Plan your stay
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => openTrip("fly")}
+                  className="h-9 rounded-full border-border bg-card px-3 text-xs text-foreground hover:bg-muted"
+                >
+                  <Plane />
+                  Find flights
+                </Button>
+              </>
+            )}
             <Button
               variant="outline"
-              onClick={() => openTitle(activeSlide, true)}
-              aria-label={`Save ${activeSlide.title}`}
-              className="h-9 w-9 rounded-full border-border bg-card px-0 text-amber hover:bg-amber/10 hover:text-amber hover:border-amber/45"
+              onClick={handleBookmark}
+              disabled={savedTrip.busy}
+              aria-label={savedTrip.saved ? `Remove ${activeSlide.title} from your trips` : `Save ${activeSlide.title} to your trips`}
+              aria-pressed={savedTrip.saved}
+              className="h-9 w-9 rounded-full border-border bg-card px-0 text-foreground hover:bg-muted"
             >
-              <Bookmark />
+              <Bookmark className={savedTrip.saved ? "fill-current" : undefined} />
             </Button>
           </div>
         </div>
@@ -461,6 +465,15 @@ export default function HeroBanner({ titles = [] }: HeroBannerProps) {
         </div>
         </div>
       </div>
+      <PlanTripPanel
+        open={tripOpen}
+        onOpenChange={setTripOpen}
+        surface="hero"
+        initialTab={tripTab}
+        titleSlug={tripSlug}
+        titleName={activeSlide.title}
+        posterUrl={activeSlide.coverImage}
+      />
     </section>
   );
 }

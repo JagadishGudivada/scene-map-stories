@@ -26,3 +26,11 @@
 - [x] Add drag, swipe, keyboard, arrow, and horizontal wheel controls
 - [x] Add selectable progress bars and position counter
 - [x] Verify desktop, laptop, tablet, and mobile layouts and interactions
+
+## Plan your trip panel
+- [x] Tables: destination_clusters, cluster_locations, outbound_clicks, saved_trips (+ sample clusters)
+- [x] Panel with destination picker and Stay / Fly / Tours tabs (drawer on desktop, sheet on mobile)
+- [x] Hero buttons + bookmark, title page, spot page triggers
+- [x] Click logging and link tests
+- [ ] Partner IDs (Booking, Viator, GetYourGuide) — waiting on the owner's IDs
+- [ ] Flights partner — not decided yet

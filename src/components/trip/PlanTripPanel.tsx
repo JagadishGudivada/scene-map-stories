@@ -160,7 +160,7 @@ function PanelBody({
       {failed && (
         <div className="rounded-xl border border-border bg-card p-5 text-center">
           <p className="text-sm text-foreground">We couldn't load destinations right now.</p>
-          <button onClick={() => query.refetch()} className="mt-3 text-sm font-medium text-amber underline-offset-4 hover:underline">
+          <button onClick={() => query.refetch()} className="mt-3 text-sm font-medium text-foreground underline underline-offset-4">
             Try again
           </button>
         </div>
@@ -250,8 +250,8 @@ function ClusterCard({ cluster, selected, onSelect }: { cluster: TripCluster; se
       layout
       transition={{ duration: 0.2 }}
       className={cn(
-        "flex w-full items-stretch gap-3 overflow-hidden rounded-xl border bg-card text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        selected ? "border-gold-deep ring-1 ring-gold-deep" : "border-border hover:border-foreground/30",
+        "flex w-full items-stretch gap-3 overflow-hidden rounded-xl border bg-card text-left transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        selected ? "border-amber ring-1 ring-amber" : "border-border hover:border-foreground/30",
       )}
     >
       <div className="relative w-24 shrink-0 bg-muted">

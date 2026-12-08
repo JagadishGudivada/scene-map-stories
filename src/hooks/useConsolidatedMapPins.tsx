@@ -252,10 +252,12 @@ export function useConsolidatedMapPins() {
       let useFallback = false;
       for (let offset = 0; !cancelled; offset += batchSize) {
         if (!useFallback) {
-          const { data, error } = await supabase.rpc("map_title_pins", {
+          // Optional server-side pin loader; not in the generated types because it
+          // isn't deployed everywhere. A missing function falls back to paging below.
+          const { data, error } = await supabase.rpc("map_title_pins" as never, {
             p_limit: batchSize,
             p_offset: offset,
-          });
+          } as never);
           const page = data && typeof data === "object" && !Array.isArray(data)
             ? data as MapTitlePinsPage
             : null;
